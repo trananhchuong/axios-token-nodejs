@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+
+<body>
+    <button id="loginButton">Login</button>
+    <button id="getListButton">Get List</button>
+    <script>
+        // create instance of axios
+        const axiosInstance = axios.create({
+            baseURL: 'http://localhost:3000', // https://localhost:3000/api
+            timeout: 3 * 1000, // 3 seconds
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+
+        // Add a request interceptor
+        axiosInstance.interceptors.request.use(function (config) {
+            // Do something before request is sent
+            console.log('Before request is sent');
+            return config;
+        }, function (error) {
+            // Do something with request error
+            return Promise.reject(error);
+        });
+
+        // Add a response interceptor
+        axiosInstance.interceptors.response.use(function (response) {
+            // Do something with response data
+            console.log('After response is received');
+            return response;
+        }, function (error) {
+            // Do something with response error
+            return Promise.reject(error);
+        });
+
+        async function login() {
+            const response = await axiosInstance.post('/login', {
+                username: 'admin',
+                password: '123456'
+            });
+            return response.data;
+        }
+
+
+        const loginButton = document.getElementById('loginButton');
+        const getListButton = document.getElementById('getListButton');
+
+
+        if (loginButton) {
+            loginButton.addEventListener('click', async () => {
+                const response = await login();
+                console.log("🚀 ~ response:", response)
+            });
+        }
+
+
+    </script>
+</body>
+
+</html>
