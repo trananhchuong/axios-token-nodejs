@@ -8,8 +8,24 @@ app.get('/', (req, res) => {
 
 app.post('/login', (req, res) => {
     res.status(200).json({
-        token: '1234567890',
-        timeExpire: 0
+        token: 'accessToken',
+        timeExpire: new Date().getTime() + 1000 * 10, // 10 seconds
+        status: 'success'
+    });
+});
+
+app.post('/refreshToken', (req, res) => {
+    res.status(200).json({
+        token: 'refreshToken',
+        timeExpire: new Date().getTime() + 1000 * 10, // 10 seconds
+        status: 'success'
+    });
+});
+
+app.get('/getList', (req, res) => {
+    res.status(200).json({
+        data: ['item1', 'item2', 'item3'],
+        status: 'success'
     });
 });
 

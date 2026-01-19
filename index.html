@@ -22,8 +22,26 @@
         });
 
         // Add a request interceptor
-        axiosInstance.interceptors.request.use(function (config) {
+        axiosInstance.interceptors.request.use(async function (config) {
+
+            if (config.url === '/login' || config.url === '/refreshToken') {
+                return config;
+            }
+
             // Do something before request is sent
+            const { token, timeExpire } = axiosInstance.getLocalAccessToken();
+
+            if (timeExpire < new Date().getTime()) {
+                try {
+                    const { token, timeExpire, status } = await refreshToken();
+                    if (status === 'success') {
+                        axiosInstance.setLocalAccessToken({ token, timeExpire });
+                    }
+                } catch (error) {
+                    return Promise.reject(error);
+                }
+            }
+
             console.log('Before request is sent');
             return config;
         }, function (error) {
@@ -41,6 +59,15 @@
             return Promise.reject(error);
         });
 
+        axiosInstance.setLocalAccessToken = ({ token, timeExpire }) => {
+            window.localStorage.setItem('accessToken', JSON.stringify({ token, timeExpire }));
+        }
+
+        axiosInstance.getLocalAccessToken = () => {
+            const accessToken = window.localStorage.getItem('accessToken');
+            return accessToken ? JSON.parse(accessToken) : { token: null, timeExpire: null };
+        }
+
         async function login() {
             const response = await axiosInstance.post('/login', {
                 username: 'admin',
@@ -49,6 +76,15 @@
             return response.data;
         }
 
+        async function refreshToken() {
+            const response = await axiosInstance.post('/refreshToken');
+            return response.data;
+        }
+
+        async function getList() {
+            const response = await axiosInstance.get('/getList');
+            return response.data;
+        }
 
         const loginButton = document.getElementById('loginButton');
         const getListButton = document.getElementById('getListButton');
@@ -56,11 +92,21 @@
 
         if (loginButton) {
             loginButton.addEventListener('click', async () => {
-                const response = await login();
-                console.log("🚀 ~ response:", response)
+                const { token, timeExpire, status } = await login();
+                if (status === 'success') {
+                    axiosInstance.setLocalAccessToken({ token, timeExpire });
+                }
             });
         }
 
+        if (getListButton) {
+            getListButton.addEventListener('click', async () => {
+                const { data, status } = await getList();
+                if (status === 'success') {
+                    console.table(data)
+                }
+            });
+        }
 
     </script>
 </body>
