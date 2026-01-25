@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+
+<body>
+    <button id="loginButton">Login</button>
+    <button id="getListButton">Get List</button>
+    <script>
+        // create instance of axios
+        const axiosInstance = axios.create({
+            baseURL: 'http://localhost:3000', // https://localhost:3000/api
+            timeout: 3 * 1000, // 3 seconds
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+
+        // Add a request interceptor
+        axiosInstance.interceptors.request.use(async function (config) {
+
+            if (config.url === '/login' || config.url === '/refreshToken') {
+                return config;
+            }
+
+            // Do something before request is sent
+            const { token, timeExpire } = axiosInstance.getLocalAccessToken();
+
+            if (timeExpire < new Date().getTime()) {
+                try {
+                    const { token, timeExpire, status } = await refreshToken();
+                    if (status === 'success') {
+                        axiosInstance.setLocalAccessToken({ token, timeExpire });
+                    }
+                } catch (error) {
+                    return Promise.reject(error);
+                }
+            }
+
+            console.log('Before request is sent');
+            return config;
+        }, function (error) {
+            // Do something with request error
+            return Promise.reject(error);
+        });
+
+        // Add a response interceptor
+        axiosInstance.interceptors.response.use(function (response) {
+            // Do something with response data
+            console.log('After response is received');
+            return response;
+        }, function (error) {
+            // Do something with response error
+            return Promise.reject(error);
+        });
+
+        axiosInstance.setLocalAccessToken = ({ token, timeExpire }) => {
+            window.localStorage.setItem('accessToken', JSON.stringify({ token, timeExpire }));
+        }
+
+        axiosInstance.getLocalAccessToken = () => {
+            const accessToken = window.localStorage.getItem('accessToken');
+            return accessToken ? JSON.parse(accessToken) : { token: null, timeExpire: null };
+        }
+
+        async function login() {
+            const response = await axiosInstance.post('/login', {
+                username: 'admin',
+                password: '123456'
+            });
+            return response.data;
+        }
+
+        async function refreshToken() {
+            const response = await axiosInstance.post('/refreshToken');
+            return response.data;
+        }
+
+        async function getList() {
+            const response = await axiosInstance.get('/getList');
+            return response.data;
+        }
+
+        const loginButton = document.getElementById('loginButton');
+        const getListButton = document.getElementById('getListButton');
+
+
+        if (loginButton) {
+            loginButton.addEventListener('click', async () => {
+                const { token, timeExpire, status } = await login();
+                if (status === 'success') {
+                    axiosInstance.setLocalAccessToken({ token, timeExpire });
+                }
+            });
+        }
+
+        if (getListButton) {
+            getListButton.addEventListener('click', async () => {
+                const { data, status } = await getList();
+                if (status === 'success') {
+                    console.table(data)
+                }
+            });
+        }
+
+    </script>
+</body>
+
+</html>
